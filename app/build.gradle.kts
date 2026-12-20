@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.formmirror.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.formmirror.app"
@@ -68,7 +68,7 @@ val models = mapOf(
     "pose_landmarker_lite.task" to
         "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
 )
-val downloadModels by tasks.registering {
+val downloadModels = tasks.register("downloadModels") {
     description = "Downloads MediaPipe pose models into src/main/assets"
     val dir = modelDir.asFile
     val urls = models
