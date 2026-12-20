@@ -14,7 +14,7 @@ import java.util.Locale
  */
 class Speaker(context: Context) : AutoCloseable {
     @Volatile private var ready = false
-    private lateinit var tts: TextToSpeech
+    private val tts: TextToSpeech
 
     init {
         tts = TextToSpeech(context.applicationContext) { status -> if (status == TextToSpeech.SUCCESS) onReady() }
