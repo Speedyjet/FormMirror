@@ -2,7 +2,7 @@
 kotlin = "2.4.21"
 kotlinx-serialization = "1.13.0"
 junit = "5.13.4"
-agp = "9.5.3"
+agp = "9.5.3" # используется в корневом buildscript (classpath), держать в синхроне
 compose-bom = "2026.12.00"
 activity = "1.13.1"
 camerax = "1.7.0"
@@ -27,4 +27,3 @@ mediapipe-tasks-vision = { module = "com.google.mediapipe:tasks-vision", version
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-android-application = { id = "com.android.application", version.ref = "agp" }
