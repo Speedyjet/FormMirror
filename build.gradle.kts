@@ -9,7 +9,7 @@ buildscript {
         System.getenv("ANDROID_SDK_ROOT") != null ||
         file("local.properties").exists()
     if (hasAndroidSdk) {
-        repositories { google(); mavenCentral() }
+        repositories { google(); maven("https://maven-central.storage-download.googleapis.com/maven2/"); mavenCentral() }
         dependencies { classpath("com.android.tools.build:gradle:9.5.3") } // держать в синхроне с agp в libs.versions.toml
     }
 }
