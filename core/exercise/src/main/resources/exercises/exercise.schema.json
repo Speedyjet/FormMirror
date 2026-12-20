@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Speedyjet/FormMirror/exercise.schema.json",
+  "title": "FormMirror exercise",
+  "description": "Описание упражнения: признаки, фазы повтора, правила техники и подсказки. Смысловые связи дополнительно проверяет ExerciseSpecParser.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "views", "calibration", "features", "phases", "rules", "cues"],
+  "$defs": {
+    "view": { "enum": ["front", "diag45", "side"] },
+    "phase": { "enum": ["TOP", "DESCENDING", "BOTTOM", "ASCENDING"] },
+    "point": {
+      "type": "string",
+      "description": "Имя точки BlazePose. Без стороны (knee) — рабочая сторона из калибровки; со стороной (left_knee) — явно.",
+      "pattern": "^((left|right)_)?(nose|eye_inner|eye|eye_outer|ear|mouth|shoulder|elbow|wrist|pinky|index|thumb|hip|knee|ankle|heel|foot_index)$|^mouth_(left|right)$"
+    },
+    "number_or_param": {
+      "oneOf": [{ "type": "number" }, { "type": "string", "pattern": "^\\$[a-zA-Z0-9_]+$" }]
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "feature": { "type": "string" },
+        "op": { "enum": [">", "<", ">=", "<=", "between", "any", "all"] },
+        "value": { "$ref": "#/$defs/number_or_param" },
+        "min": { "$ref": "#/$defs/number_or_param" },
+        "max": { "$ref": "#/$defs/number_or_param" },
+        "conditions": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["angle3", "lean_to_vertical", "diff", "rise_from_baseline", "distance_ratio"] },
+        "points": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 3, "maxItems": 4 },
+        "from": { "$ref": "#/$defs/point" },
+        "to": { "$ref": "#/$defs/point" },
+        "point": { "$ref": "#/$defs/point" },
+        "of": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
+        "space": { "enum": ["world", "image"], "default": "world" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "when": { "$ref": "#/$defs/condition" },
+        "onEvent": { "enum": ["ShallowRep"] },
+        "phases": { "type": "array", "items": { "$ref": "#/$defs/phase" } },
+        "views": { "type": "array", "items": { "$ref": "#/$defs/view" } },
+        "holdMs": { "type": "integer", "minimum": 0 },
+        "releaseMs": { "type": "integer", "minimum": 0 },
+        "severity": { "enum": ["warning", "critical"] },
+        "blocksRep": { "type": "boolean" },
+        "highlight": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "cue": { "type": "string" },
+        "priority": { "enum": ["GUIDANCE", "TECHNIQUE", "SAFETY"] }
+      },
+      "oneOf": [{ "required": ["when"] }, { "required": ["onEvent"] }]
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "name": { "type": "object", "additionalProperties": { "type": "string" }, "required": ["ru"] },
+    "views": { "type": "array", "items": { "$ref": "#/$defs/view" }, "minItems": 1, "uniqueItems": true },
+    "calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requiredVisible", "standing"],
+      "properties": {
+        "requiredVisible": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "standing": { "$ref": "#/$defs/condition" },
+        "holdMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "features": { "type": "object", "additionalProperties": { "$ref": "#/$defs/feature" } },
+    "phases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["driver", "startAt", "targetAt", "finishAt", "requiredVisible"],
+      "properties": {
+        "kind": { "enum": ["reps", "hold"] },
+        "driver": { "type": "string" },
+        "direction": { "enum": ["decreasing", "increasing"] },
+        "startAt": { "type": "number" },
+        "targetAt": { "type": "number" },
+        "reversal": { "type": "number", "exclusiveMinimum": 0 },
+        "finishAt": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": "number" },
+            "fromCalibration": { "type": "boolean" },
+            "margin": { "type": "number" },
+            "limit": { "type": "number" }
+          }
+        },
+        "minRepMs": { "type": "integer", "minimum": 0 },
+        "maxRepMs": { "type": "integer", "minimum": 1 },
+        "lostAfterMs": { "type": "integer", "minimum": 0 },
+        "requiredVisible": { "type": "array", "items": { "$ref": "#/$defs/point" } }
+      }
+    },
+    "params": { "type": "object", "additionalProperties": { "type": "number" } },
+    "viewOverrides": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/view" },
+      "additionalProperties": { "type": "object", "additionalProperties": { "type": "number" } }
+    },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+    "cues": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ru"],
+        "properties": { "ru": { "type": "string" }, "en": { "type": "string" }, "sample": { "type": "string" } }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sets": { "type": "integer", "minimum": 1 },
+        "reps": { "type": "integer", "minimum": 1 },
+        "restSec": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
