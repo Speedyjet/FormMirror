@@ -7,7 +7,10 @@ plugins {
 
 android {
     namespace = "com.formmirror.app"
-    compileSdk = 37
+    // Compose BOM 2026.12 требует compileSdk 37.1 (targetSdk от этого не меняется).
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.formmirror.app"
