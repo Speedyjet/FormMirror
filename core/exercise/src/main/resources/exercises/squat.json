@@ -1,0 +1,113 @@
+{
+  "$schema": "./exercise.schema.json",
+  "id": "squat",
+  "version": 1,
+  "name": { "ru": "Приседания", "en": "Bodyweight squat" },
+  "views": ["side", "diag45", "front"],
+
+  "calibration": {
+    "requiredVisible": ["nose", "hip", "knee", "ankle", "heel", "foot_index"],
+    "standing": { "feature": "knee_angle", "op": ">", "value": 160 },
+    "holdMs": 1500
+  },
+
+  "features": {
+    "knee_angle":   { "type": "angle3", "points": ["hip", "knee", "ankle"], "space": "world" },
+    "torso_lean":   { "type": "lean_to_vertical", "from": "hip", "to": "shoulder", "space": "world" },
+    "shin_lean":    { "type": "lean_to_vertical", "from": "ankle", "to": "knee", "space": "world" },
+    "torso_vs_shin": { "type": "diff", "of": ["torso_lean", "shin_lean"] },
+    "heel_lift":    { "type": "rise_from_baseline", "point": "heel", "space": "image" },
+    "knee_valgus_ratio": {
+      "type": "distance_ratio",
+      "points": ["left_knee", "right_knee", "left_ankle", "right_ankle"],
+      "space": "image"
+    }
+  },
+
+  "phases": {
+    "kind": "reps",
+    "driver": "knee_angle",
+    "direction": "decreasing",
+    "startAt": 150,
+    "targetAt": 100,
+    "reversal": 10,
+    "finishAt": { "fromCalibration": true, "margin": 8, "limit": 160 },
+    "minRepMs": 800,
+    "maxRepMs": 8000,
+    "lostAfterMs": 500,
+    "requiredVisible": ["hip", "knee", "ankle"]
+  },
+
+  "params": {
+    "torso_vs_shin_max": 20,
+    "torso_lean_max": 50,
+    "heel_lift_max": 0.03,
+    "valgus_min": 0.8
+  },
+  "viewOverrides": {
+    "diag45": { "torso_vs_shin_max": 23 }
+  },
+
+  "rules": [
+    {
+      "id": "shallow",
+      "onEvent": "ShallowRep",
+      "severity": "critical",
+      "blocksRep": true,
+      "highlight": ["hip", "knee"],
+      "cue": "cue_lower",
+      "priority": "TECHNIQUE"
+    },
+    {
+      "id": "torso_lean",
+      "when": {
+        "op": "any",
+        "conditions": [
+          { "feature": "torso_vs_shin", "op": ">", "value": "$torso_vs_shin_max" },
+          { "feature": "torso_lean", "op": ">", "value": "$torso_lean_max" }
+        ]
+      },
+      "phases": ["DESCENDING", "BOTTOM", "ASCENDING"],
+      "views": ["side", "diag45"],
+      "holdMs": 300,
+      "releaseMs": 500,
+      "severity": "warning",
+      "highlight": ["shoulder", "hip"],
+      "cue": "cue_back",
+      "priority": "TECHNIQUE"
+    },
+    {
+      "id": "heel_lift",
+      "when": { "feature": "heel_lift", "op": ">", "value": "$heel_lift_max" },
+      "phases": ["DESCENDING", "BOTTOM"],
+      "views": ["side", "diag45"],
+      "holdMs": 250,
+      "releaseMs": 400,
+      "severity": "warning",
+      "highlight": ["heel", "ankle"],
+      "cue": "cue_heels",
+      "priority": "TECHNIQUE"
+    },
+    {
+      "id": "knee_valgus",
+      "when": { "feature": "knee_valgus_ratio", "op": "<", "value": "$valgus_min" },
+      "phases": ["DESCENDING", "BOTTOM", "ASCENDING"],
+      "views": ["front", "diag45"],
+      "holdMs": 300,
+      "releaseMs": 500,
+      "severity": "warning",
+      "highlight": ["left_knee", "right_knee"],
+      "cue": "cue_knees",
+      "priority": "SAFETY"
+    }
+  ],
+
+  "cues": {
+    "cue_lower": { "ru": "Ниже", "en": "Go lower", "sample": "lower_ru.ogg" },
+    "cue_back":  { "ru": "Не заваливай спину", "en": "Keep your chest up" },
+    "cue_heels": { "ru": "Пятки на пол", "en": "Heels down" },
+    "cue_knees": { "ru": "Колени наружу", "en": "Knees out" }
+  },
+
+  "defaults": { "sets": 3, "reps": 12, "restSec": 60 }
+}
