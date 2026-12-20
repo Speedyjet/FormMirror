@@ -1,5 +1,6 @@
 package com.formmirror.app.session
 
+import android.util.Log
 import com.formmirror.core.exercise.audio.Cue
 import com.formmirror.core.exercise.audio.CueArbiter
 import com.formmirror.core.exercise.engine.ExerciseEngine
@@ -103,6 +104,7 @@ class WorkoutSession(
                 }
                 is QuickCalibration.Status.Done -> {
                     engine = ExerciseEngine(spec, s.profile)
+                    Log.i(TAG, "calibrated ${s.profile}")
                     _hud.update {
                         it.copy(image = f.image, visibility = f.visibility, status = "Приседай!", calibrated = true,
                             calibrationProgress = 1f, view = s.profile.view, inferenceMs = inferenceMs)
@@ -117,8 +119,14 @@ class WorkoutSession(
             is WorkoutEvent.FaultRaised -> red[e.ruleId] = e.joints
             is WorkoutEvent.FaultCleared -> red.remove(e.ruleId)
             is WorkoutEvent.CueRequested -> { arbiter.request(e.cue); message = e.cue.text }
-            is WorkoutEvent.RepCounted -> { repSound(true); if (e.rep.clean) message = "Чисто!" }
-            is WorkoutEvent.RepRejected -> repSound(false)
+            is WorkoutEvent.RepCounted -> {
+                repSound(true); if (e.rep.clean) message = "Чисто!"
+                Log.i(TAG, "rep counted n=${e.count} clean=${e.rep.clean} min=${e.rep.extreme.toInt()} ms=${e.rep.durationMs} faults=${e.rep.faults}")
+            }
+            is WorkoutEvent.RepRejected -> {
+                repSound(false)
+                Log.i(TAG, "rep rejected reason=${e.reason} min=${e.rep.extreme.toInt()} ms=${e.rep.durationMs} faults=${e.rep.faults}")
+            }
             is WorkoutEvent.PersonLost -> { red.clear(); message = "Не вижу ноги" }
             is WorkoutEvent.PersonFound, is WorkoutEvent.PhaseChanged -> Unit
         }
@@ -150,6 +158,12 @@ class WorkoutSession(
             val fps = (fpsCount * 1000 / (t - fpsWindowStart)).toInt()
             fpsCount = 0; fpsWindowStart = t
             _hud.update { it.copy(fps = fps) }
+            val h = _hud.value
+            Log.i(TAG, "perf fps=$fps inferenceMs=${h.inferenceMs} delegate=${h.engineInfo.ifEmpty { "none" }}")
         }
+    }
+
+    private companion object {
+        const val TAG = "FormMirror"
     }
 }

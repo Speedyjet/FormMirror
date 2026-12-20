@@ -57,3 +57,20 @@ jobs:
           name: lint-report
           path: app/build/reports/lint-results-release.html
           if-no-files-found: ignore
+
+  tools:
+    name: Phone tools (PowerShell syntax)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Parse tools/*.ps1
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($f in Get-ChildItem tools -Filter *.ps1) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $failed = $true; $errors | ForEach-Object { Write-Host "$($f.Name): $($_.Extent.StartLineNumber): $($_.Message)" } }
+          }
+          if ($failed) { exit 1 }
