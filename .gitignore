@@ -10,3 +10,7 @@ captures/
 *.aab
 # записи поз с устройства (S1-04) не коммитим без разметки и согласия
 recordings/raw/
+app/src/main/assets/*.task
+tools/phone.txt
+tools/deploy-results/
+tools/adb-bridge/
